@@ -2,7 +2,7 @@ import {sequelize} from "../config/database.js";
 import {DataTypes} from "sequelize";
 
 const Book = sequelize.define('Book', {
-    isbn:{
+    isbn: {
         type: DataTypes.STRING,
         allowNull: false,
         primaryKey: true,
@@ -17,9 +17,8 @@ const Book = sequelize.define('Book', {
             notEmpty: true
         }
     }
-},{
+}, {
     tableName: 'books',
-    timestamps: false,
 })
 
 export default Book;

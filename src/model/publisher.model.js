@@ -17,7 +17,6 @@ const Publisher = sequelize.define('Publisher', {
         }
     }, {
         tableName: 'publishers',
-        timestamps: false,
     }
 )
 

@@ -13,17 +13,20 @@ const sequelize = new Sequelize(
         host: process.env.DB_HOST || 'localhost',
         port: process.env.DB_PORT || 3306,
         dialect: process.env.DB_DIALECT || 'mysql',
-        logging: false
+        logging: false,
+        define: {
+            timestamps: false
+        }
     }
-    );
+);
 
 // DB connection
 const dbConnection = async () => {
-    try{
+    try {
         await sequelize.authenticate();
         // await sequelize.sync({ alter: true });
         console.log('Connection has been established successfully');
-    } catch (error){
+    } catch (error) {
         console.error('Unable to connect to the database', error);
     }
 }
