@@ -21,8 +21,7 @@ export const addBook = async (req, res) => {
             let authorRecord = await Author.findByPk(author.name, {transaction: t});
             if (!authorRecord) {
                 authorRecord = await Author.create({
-                    name: author.name,
-                    birth_date: new Date(author.birthDate)
+                    name: author.name, birth_date: new Date(author.birthDate)
                 }, {transaction: t});
             }
             authorRecords.push(authorRecord);
@@ -37,8 +36,26 @@ export const addBook = async (req, res) => {
         await t.rollback();
         console.log('Error adding book: ', e);
         return res.status(500).send({
-            error: e.message,
-            message: 'Failed to add book.'
+            error: e.message, message: 'Failed to add book.'
         })
     }
 };
+
+export const findBookByIsbn = async (req, res) => {
+    const book = await Book.findByPk(req.params.isbn);
+    //console.log(await book.getAuthors());
+    if (book) {
+        const result = {
+            isbn: book.isbn,
+            title: book.title,
+            publisher: book.publisher,
+            authors: (await book.getAuthors()).map(a => ({
+                name: a.name,
+                birth_date: a.birth_date
+            }))
+        }
+        return res.json(result);
+    }else {
+        return res.status(404).send({error: `Book with ISBN ${req.params.isbn} not found.`});
+    }
+}
