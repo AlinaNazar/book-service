@@ -23,15 +23,16 @@ export const findPublishersByAuthor = async (req, res) => {
 
     const publishers = await Book.findAll(
         {
+            attributes: ['publisher'],
             include: [{
                 model: Author,
                 as: 'authors',
+                attributes: [],
                 where: {name: req.params.name},
                 through: {
                     attributes: []
                 },
             }],
-            attributes: ['publisher'],
             group: ['Book.publisher'],
             raw: true,
         }
