@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import {Sequelize} from 'sequelize';
 
+
 dotenv.config();
 
 //Create a new Sequelize instance
@@ -13,7 +14,7 @@ const sequelize = new Sequelize(
         host: process.env.DB_HOST || 'localhost',
         port: process.env.DB_PORT || 3306,
         dialect: process.env.DB_DIALECT || 'mysql',
-        logging: false,
+        logging: process.env.NODE_ENV === 'development' ? console.log : false,
         define: {
             timestamps: false
         }
