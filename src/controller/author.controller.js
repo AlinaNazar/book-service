@@ -1,5 +1,6 @@
 import {Author, Book} from "../model/index.js";
 import {sequelize} from "../config/database.js";
+import {authorsAttributes} from "./include.option.js";
 
 export const findBookAuthors = async (req, res) => {
     const book = await Book.findByPk(req.params.isbn);
@@ -8,10 +9,7 @@ export const findBookAuthors = async (req, res) => {
     }
     const authors = await book.getAuthors({
         joinTableAttributes: [],
-        attributes: {
-            include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-            exclude: ['birth_date']
-        }
+        attributes: authorsAttributes
     });
     return res.json(authors);
 };
@@ -21,10 +19,7 @@ export const removeAuthor = async (req, res) => {
     try {
         const author = await Author.findByPk(req.params.name, {
             transaction: t,
-               attributes: {
-                include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                exclude: ['birth_date']
-            }
+               attributes: authorsAttributes
         });
         if (!author) {
             await t.rollback();

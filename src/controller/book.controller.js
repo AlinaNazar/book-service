@@ -1,5 +1,6 @@
 import {Author, Book, Publisher} from "../model/index.js";
 import {sequelize} from "../config/database.js";
+import {includeAuthor} from "./include.option.js";
 
 export const addBook = async (req, res) => {
     const t = await sequelize.transaction();
@@ -11,9 +12,8 @@ export const addBook = async (req, res) => {
             return res.status(409).send({error: `Book with ISBN ${isbn} already exists.`});
         }
         //Create or find the publisher
-        let publisherRecord = await Publisher.findByPk(publisher, {transaction: t});
-        if (!publisherRecord) {
-            publisherRecord = await Publisher.create({publisher_name: publisher}, {transaction: t});
+        if(!await Publisher.findByPk(publisher, {transaction: t})){
+            await Publisher.create({publisher_name: publisher}, {transaction: t});
         }
 
         //Process the authors
@@ -22,7 +22,8 @@ export const addBook = async (req, res) => {
             let authorRecord = await Author.findByPk(author.name, {transaction: t});
             if (!authorRecord) {
                 authorRecord = await Author.create({
-                    name: author.name, birth_date: new Date(author.birthDate)
+                    name: author.name,
+                    birth_date: new Date(author.birthDate)
                 }, {transaction: t});
             }
             authorRecords.push(authorRecord);
@@ -37,7 +38,8 @@ export const addBook = async (req, res) => {
         await t.rollback();
         console.log('Error adding book: ', e);
         return res.status(500).send({
-            error: e.message, message: 'Failed to add book.'
+            error: e.message,
+            message: 'Failed to add book.'
         })
     }
 };
@@ -45,27 +47,10 @@ export const addBook = async (req, res) => {
 export const findBookByIsbn = async (req, res) => {
     const book = await Book.findByPk(req.params.isbn, {
         include: [
-            {
-                model: Author,
-                as: 'authors',
-                attributes: {
-                    include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                    exclude: ['birth_date']
-                },
-                through: {
-                    attributes: []
-                }
-            },
-            // {
-            //     model: Publisher,
-            //     as: [sequelize.col('publisherDetails', 'publisher'],
-            //     attributes: ['publisher_name']
-            // }
+            includeAuthor,
         ]
     });
-    //console.log(await book.getAuthors());
     if (book) {
-
         return res.json(book);
     } else {
         return res.status(404).send({error: `Book with ISBN ${req.params.isbn} not found.`});
@@ -77,17 +62,7 @@ export const removeBook = async (req, res) => {
     try {
         const book = await Book.findByPk(req.params.isbn, {
             include: [
-                {
-                    model: Author,
-                    as: 'authors',
-                    attributes: {
-                        include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                        exclude: ['birth_date']
-                    },
-                    through: {
-                        attributes: []
-                    }
-                },
+                includeAuthor
             ],
             transaction: t
         });
@@ -113,23 +88,11 @@ export const updateBookTitle = async (req, res) => {
     try {
         const book = await Book.findByPk(req.params.isbn, {
             include: [
-                {
-                    model: Author,
-                    as: 'authors',
-                    attributes: {
-                        include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                        exclude: ['birth_date']
-                    },
-                    through: {
-                        attributes: []
-                    }
-                },
+                includeAuthor
             ],
             transaction: t
         });
         if (book) {
-            // book.title = req.params.title;
-            // await book.save({transaction: t});
             await book.update({title: req.params.title}, {transaction: t});
             await t.commit();
             return res.json(book);
@@ -153,17 +116,7 @@ export const findBooksByAuthor = async (req, res) => {
     }
     const books = await author.getBooks({
         include: [
-            {
-                model: Author,
-                as: 'authors',
-                attributes: {
-                    include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                    exclude: ['birth_date']
-                },
-                through: {
-                    attributes: []
-                }
-            }
+            includeAuthor
         ],
         joinTableAttributes: [],
     });
@@ -172,24 +125,14 @@ export const findBooksByAuthor = async (req, res) => {
 }
 
 export const findBooksByPublisher = async (req, res) => {
-    if(!await Publisher.findByPk(req.params.name)){
+    if (!await Publisher.findByPk(req.params.name)) {
         return res.status(404).send({error: `Publisher with name ${req.params.name} not found.`});
     }
-   const books = await Book.findAll({
-       where: {publisher: req.params.name},
-       include: [
-           {
-               model: Author,
-               as: 'authors',
-               attributes: {
-                   include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                   exclude: ['birth_date']
-               },
-               through: {
-                   attributes: []
-               }
-           }
-       ],
-   })
+    const books = await Book.findAll({
+        where: {publisher: req.params.name},
+        include: [
+            includeAuthor
+        ],
+    })
     return res.json(books);
 }
